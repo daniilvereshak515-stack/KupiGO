@@ -87,11 +87,13 @@ class Order(StatesGroup):
     items = State()
     photo = State()
     address = State()
+    district = State()
     phone = State()
     budget = State()
     payment = State()
     comment = State()
-
+    
+    
 def main_menu():
     return ReplyKeyboardMarkup(
         keyboard=[

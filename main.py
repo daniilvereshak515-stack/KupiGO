@@ -93,20 +93,33 @@ def calculate_delivery(district, distance):
     return round(base_price + extra)
     
 def save_order(data, user):
-    with sqlite3.connect(DB) as con:
-        cur = con.execute("""
-            INSERT INTO orders
-            (user_id, username, phone, store, items, photo_id, address,
-             budget, payment, comment, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (
-            user.id, user.username or "", data.get("phone", ""),
-            data.get("store", ""), data.get("items", ""),
-            data.get("photo_id", ""), data.get("address", ""),
-            data.get("budget", ""), data.get("payment", ""),
-            data.get("comment", ""), datetime.now().strftime("%d.%m.%Y %H:%M")
-        ))
-        return cur.lastrowid
+district = data.get(“district”, “”)
+delivery_price = calculate_delivery(district, 0)
+
+with sqlite3.connect(DB) as con:
+    cur = con.execute("""
+        INSERT INTO orders
+        (user_id, username, phone, store, items, photo_id, address,
+         budget, payment, comment, created_at, district,
+         delivery_price, distance_km, store_address)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (
+        user.id, user.username or "",
+        data.get("phone", ""),
+        data.get("store", ""),
+        data.get("items", ""),
+        data.get("photo_id", ""),
+        data.get("address", ""),
+        data.get("budget", ""),
+        data.get("payment", ""),
+        data.get("comment", ""),
+        datetime.now().strftime("%d.%m.%Y %H:%M"),
+        district,
+        delivery_price,
+        0,
+        ""
+    ))
+    return cur.lastrowid
 
 class Order(StatesGroup):
     store = State()

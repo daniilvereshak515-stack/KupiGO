@@ -296,38 +296,51 @@ async def get_payment(message: Message, state: FSMContext):
 
 @dp.message(Order.comment)
 async def finish_order(message: Message, state: FSMContext):
-    if message.text == "Отмена":
-        await state.clear()
-        return await message.answer("Заказ отменён.", reply_markup=main_menu())
-    await state.update_data(comment=message.text.strip())
-    data = await state.get_data()
-    order_id = save_order(data, message.from_user)
-    await state.clear()
-    await message.answer(
-        f"✅ Заказ №{order_id} принят!\n"
-        "Мы свяжемся с тобой для подтверждения наличия товаров, итоговой стоимости и доставки.",
-        reply_markup=main_menu()
+if message.text == “Отмена”:
+await state.clear()
+return await message.answer(“Заказ отменён.”, reply_markup=main_menu())
+
+await state.update_data(comment=message.text.strip())
+data = await state.get_data()
+delivery_price = calculate_delivery(data.get("district", ""), 0)
+order_id = save_order(data, message.from_user)
+await state.clear()
+await message.answer(
+    f"✅ Заказ №{order_id} принят!\n\n"
+    f"Район: {data.get('district')}\n"
+    f"Доставка: {delivery_price} грн\n\n"
+    "Мы свяжемся с тобой для подтверждения заказа.",
+    reply_markup=main_menu()
+)
+if ADMIN_ID:
+    username = f"@{message.from_user.username}" if message.from_user.username else "не указан"
+    text = (
+        f"🛒 НОВЫЙ ЗАКАЗ KupiGO №{order_id}\n"
+        f"Клиент: {message.from_user.full_name} ({username})\n"
+        f"Телефон: {data.get('phone')}\n"
+        f"Магазин: {data.get('store')}\n"
+        f"Список: {data.get('items') or 'См. фото/уточнить'}\n"
+        f"Адрес: {data.get('address')}\n"
+        f"Район: {data.get('district')}\n"
+        f"Доставка: {delivery_price} грн\n"
+        f"Бюджет: {data.get('budget')}\n"
+        f"Оплата: {data.get('payment')}\n"
+        f"Комментарий: {data.get('comment')}\n"
+        f"Время: {datetime.now().strftime('%d.%m.%Y %H:%M')}"
     )
-    if ADMIN_ID:
-        username = f"@{message.from_user.username}" if message.from_user.username else "не указан"
-        text = (
-            f"🛒 НОВЫЙ ЗАКАЗ KupiGO №{order_id}\n"
-            f"Клиент: {message.from_user.full_name} ({username})\n"
-            f"Телефон: {data.get('phone')}\n"
-            f"Магазин: {data.get('store')}\n"
-            f"Список: {data.get('items') or 'См. фото/уточнить'}\n"
-            f"Адрес: {data.get('address')}\n"
-            f"Бюджет: {data.get('budget')}\n"
-            f"Оплата: {data.get('payment')}\n"
-            f"Комментарий: {data.get('comment')}\n"
-            f"Время: {datetime.now().strftime('%d.%m.%Y %H:%M')}"
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🟢 Принять заказ", callback_data=f"status:{order_id}:Принят")],
+        [InlineKeyboardButton(text="🛒 Собирается", callback_data=f"status:{order_id}:Собирается")],
+        [InlineKeyboardButton(text="🚗 Курьер выехал", callback_data=f"status:{order_id}:В пути")],
+        [InlineKeyboardButton(text="✅ Выполнен", callback_data=f"status:{order_id}:Выполнен")]
+    ])
+    await bot.send_message(ADMIN_ID, text, reply_markup=keyboard)
+    if data.get("photo_id"):
+        await bot.send_photo(
+            ADMIN_ID,
+            data["photo_id"],
+            caption=f"Фото списка к заказу №{order_id}"
         )
-        keyboard = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="🟢 Принять заказ", callback_data=f"status:{order_id}:Принят")],
-            [InlineKeyboardButton(text="🛒 Собирается", callback_data=f"status:{order_id}:Собирается")],
-            [InlineKeyboardButton(text="🚗 Курьер выехал", callback_data=f"status:{order_id}:В пути")],
-            [InlineKeyboardButton(text="✅ Выполнен", callback_data=f"status:{order_id}:Выполнен")]
-        ])
         await bot.send_message(ADMIN_ID, text, reply_markup=keyboard)
         if data.get("photo_id"):
             await bot.send_photo(ADMIN_ID, data["photo_id"], caption=f"Фото списка к заказу №{order_id}")

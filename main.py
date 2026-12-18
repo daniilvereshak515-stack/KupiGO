@@ -175,10 +175,51 @@ async def get_address(message: Message, state: FSMContext):
     if message.text == "Отмена":
         await state.clear()
         return await message.answer("Заказ отменён.", reply_markup=main_menu())
-    await state.update_data(address=message.text.strip())
-    await state.set_state(Order.phone)
-    await message.answer("Отправь номер телефона кнопкой ниже или напиши его сообщением.", reply_markup=phone_keyboard())
 
+    await state.update_data(address=message.text.strip())
+    await state.set_state(Order.district)
+
+    kb = ReplyKeyboardMarkup(
+        keyboard=[
+            [KeyboardButton(text="Центрально-Городской")],
+            [KeyboardButton(text="Саксаганский")],
+            [KeyboardButton(text="Металлургический")],
+            [KeyboardButton(text="Долгинцевский")],
+            [KeyboardButton(text="Покровский")],
+            [KeyboardButton(text="Терновский")],
+            [KeyboardButton(text="Ингулецкий")],
+            [KeyboardButton(text="Отмена")]
+        ],
+        resize_keyboard=True
+    )
+
+    await message.answer("Выбери район доставки:", reply_markup=kb)
+@dp.message(Order.district)
+async def get_district(message: Message, state: FSMContext):
+    if message.text == "Отмена":
+        await state.clear()
+        return await message.answer("Заказ отменён.", reply_markup=main_menu())
+
+    districts = [
+        "Центрально-Городской",
+        "Саксаганский",
+        "Металлургический",
+        "Долгинцевский",
+        "Покровский",
+        "Терновский",
+        "Ингулецкий"
+    ]
+
+    if message.text not in districts:
+        return await message.answer("Пожалуйста, выбери район кнопкой.")
+
+    await state.update_data(district=message.text)
+    await state.set_state(Order.phone)
+
+    await message.answer(
+        "Отправь номер телефона кнопкой ниже или напиши его сообщением.",
+        reply_markup=phone_keyboard()
+    )
 @dp.message(Order.phone)
 async def get_phone(message: Message, state: FSMContext):
     if message.text == "Отмена":

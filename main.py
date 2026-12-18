@@ -219,7 +219,13 @@ async def finish_order(message: Message, state: FSMContext):
             f"Комментарий: {data.get('comment')}\n"
             f"Время: {datetime.now().strftime('%d.%m.%Y %H:%M')}"
         )
-        await bot.send_message(ADMIN_ID, text)
+                keyboard = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="🟢 Принять заказ", callback_data=f"status:{order_id}:Принят")],
+            [InlineKeyboardButton(text="🛒 Собирается", callback_data=f"status:{order_id}:Собирается")],
+            [InlineKeyboardButton(text="🚗 Курьер выехал", callback_data=f"status:{order_id}:В пути")],
+            [InlineKeyboardButton(text="✅ Выполнен", callback_data=f"status:{order_id}:Выполнен")]
+        ])
+        await bot.send_message(ADMIN_ID, text, reply_markup=keyboard)
         if data.get("photo_id"):
             await bot.send_photo(ADMIN_ID, data["photo_id"], caption=f"Фото списка к заказу №{order_id}")
 

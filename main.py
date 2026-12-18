@@ -231,7 +231,7 @@ async def finish_order(message: Message, state: FSMContext):
 @dp.callback_query(F.data.startswith("status:"))
 async def change_order_status(callback: CallbackQuery):
 if callback.from_user.id != ADMIN_ID:
-await callback.answer(“Нет доступа”, show_alert=True)
+await callback.answer("Нет доступа", show_alert=True)
 return
 
 _, order_id, status = callback.data.split(":", 2)

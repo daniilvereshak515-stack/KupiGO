@@ -228,7 +228,7 @@ async def finish_order(message: Message, state: FSMContext):
         await bot.send_message(ADMIN_ID, text, reply_markup=keyboard)
         if data.get("photo_id"):
             await bot.send_photo(ADMIN_ID, data["photo_id"], caption=f"Фото списка к заказу №{order_id}")
-@dp.callback_query(F.data.startswith(“status:”))
+@dp.callback_query(F.data.startswith("status:"))
 async def change_order_status(callback: CallbackQuery):
 if callback.from_user.id != ADMIN_ID:
 await callback.answer(“Нет доступа”, show_alert=True)

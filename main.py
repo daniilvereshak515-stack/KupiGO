@@ -219,7 +219,7 @@ async def get_address(message: Message, state: FSMContext):
 
     await state.update_data(address=message.text.strip())
     await state.set_state(Order.district)
-
+    print("KUPIGO: ПЕРЕХОД К ВЫБОРУ РАЙОНА")
     kb = ReplyKeyboardMarkup(
         keyboard=[
             [KeyboardButton(text="Центрально-Городской")],

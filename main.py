@@ -65,7 +65,33 @@ def init_db():
                 con.execute(
                     f"ALTER TABLE orders ADD COLUMN {name} {definition}"
                 )
+DISTRICT_PRICES = {
+    "Центрально-Городской": 80,
+    "Саксаганский": 100,
+    "Металлургический": 80,
+    "Долгинцевский": 100,
+    "Покровский": 150,
+    "Терновский": 200,
+    "Ингулецкий": 200
+}
 
+
+def calculate_delivery(district, distance):
+    base_price = DISTRICT_PRICES.get(district, 0)
+
+    if distance <= 3:
+        extra = 0
+    elif distance <= 5:
+        extra = 10
+    elif distance <= 10:
+        extra = 40
+    elif distance <= 15:
+        extra = 90
+    else:
+        extra = 90 + (distance - 15) * 10
+
+    return round(base_price + extra)
+    
 def save_order(data, user):
     with sqlite3.connect(DB) as con:
         cur = con.execute("""

@@ -228,7 +228,24 @@ async def finish_order(message: Message, state: FSMContext):
         await bot.send_message(ADMIN_ID, text, reply_markup=keyboard)
         if data.get("photo_id"):
             await bot.send_photo(ADMIN_ID, data["photo_id"], caption=f"Фото списка к заказу №{order_id}")
+@dp.callback_query(F.data.startswith("status:"))
+async def change_order_status(callback: CallbackQuery):
+    if callback.from_user.id != ADMIN_ID:
+        await callback.answer("Нет доступа", show_alert=True)
+        return
 
+    _, order_id, status = callback.data.split(":", 2)
+
+    with sqlite3.connect(DB) as con:
+        con.execute(
+            "UPDATE orders SET status = ? WHERE id = ?",
+            (status, int(order_id))
+        )
+
+    await callback.answer("Статус обновлён!")
+    await callback.message.answer(
+        f"Заказ №{order_id}: статус изменён на «{status}»"
+    )
 @dp.message(F.text == "📞 Заказать по телефону")
 async def phone_order(message: Message):
     await message.answer("Позвони оператору и продиктуй список покупок. Номер телефона для связи добавим после настройки администратора.")

@@ -228,24 +228,40 @@ async def finish_order(message: Message, state: FSMContext):
         await bot.send_message(ADMIN_ID, text, reply_markup=keyboard)
         if data.get("photo_id"):
             await bot.send_photo(ADMIN_ID, data["photo_id"], caption=f"Фото списка к заказу №{order_id}")
-@dp.callback_query(F.data.startswith("status:"))
+@dp.callback_query(F.data.startswith(“status:”))
 async def change_order_status(callback: CallbackQuery):
-    if callback.from_user.id != ADMIN_ID:
-        await callback.answer("Нет доступа", show_alert=True)
-        return
+if callback.from_user.id != ADMIN_ID:
+await callback.answer(“Нет доступа”, show_alert=True)
+return
 
-    _, order_id, status = callback.data.split(":", 2)
-
-    with sqlite3.connect(DB) as con:
-        con.execute(
-            "UPDATE orders SET status = ? WHERE id = ?",
-            (status, int(order_id))
-        )
-
-    await callback.answer("Статус обновлён!")
-    await callback.message.answer(
-        f"Заказ №{order_id}: статус изменён на «{status}»"
+_, order_id, status = callback.data.split(":", 2)
+with sqlite3.connect(DB) as con:
+    row = con.execute(
+        "SELECT user_id FROM orders WHERE id = ?",
+        (int(order_id),)
+    ).fetchone()
+    con.execute(
+        "UPDATE orders SET status = ? WHERE id = ?",
+        (status, int(order_id))
     )
+messages = {
+    "Принят": "🟢 Ваш заказ принят!",
+    "Собирается": "🛒 Ваш заказ собирается!",
+    "В пути": "🚗 Курьер уже выехал к вам!",
+    "Выполнен": "✅ Ваш заказ выполнен! Спасибо за заказ!"
+}
+if row:
+    try:
+        await bot.send_message(
+            row[0],
+            messages.get(status, f"Статус заказа: {status}")
+        )
+    except Exception:
+        pass
+await callback.answer("Статус обновлён!")
+await callback.message.answer(
+    f"Заказ №{order_id}: статус изменён на «{status}»"
+)
 @dp.message(F.text == "📞 Заказать по телефону")
 async def phone_order(message: Message):
     await message.answer("Позвони оператору и продиктуй список покупок. Номер телефона для связи добавим после настройки администратора.")

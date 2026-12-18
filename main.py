@@ -41,9 +41,30 @@ def init_db():
                 payment TEXT,
                 comment TEXT,
                 status TEXT DEFAULT 'Новый',
-                created_at TEXT
+                created_at TEXT,
+                district TEXT DEFAULT '',
+                delivery_price INTEGER DEFAULT 0,
+                distance_km REAL DEFAULT 0,
+                store_address TEXT DEFAULT ''
             )
         """)
+
+        columns = [row[1] for row in con.execute(
+            "PRAGMA table_info(orders)"
+        ).fetchall()]
+
+        new_columns = {
+            "district": "TEXT DEFAULT ''",
+            "delivery_price": "INTEGER DEFAULT 0",
+            "distance_km": "REAL DEFAULT 0",
+            "store_address": "TEXT DEFAULT ''"
+        }
+
+        for name, definition in new_columns.items():
+            if name not in columns:
+                con.execute(
+                    f"ALTER TABLE orders ADD COLUMN {name} {definition}"
+                )
 
 def save_order(data, user):
     with sqlite3.connect(DB) as con:

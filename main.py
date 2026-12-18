@@ -258,7 +258,7 @@ if row:
         )
     except Exception:
         pass
-await callback.answer("Статус обновлён!")
+    await callback.answer("Статус обновлён!")
 await callback.message.answer(
     f"Заказ №{order_id}: статус изменён на «{status}»"
 )

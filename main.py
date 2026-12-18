@@ -219,7 +219,7 @@ async def finish_order(message: Message, state: FSMContext):
             f"Комментарий: {data.get('comment')}\n"
             f"Время: {datetime.now().strftime('%d.%m.%Y %H:%M')}"
         )
-                keyboard = InlineKeyboardMarkup(inline_keyboard=[
+        keyboard = InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text="🟢 Принять заказ", callback_data=f"status:{order_id}:Принят")],
             [InlineKeyboardButton(text="🛒 Собирается", callback_data=f"status:{order_id}:Собирается")],
             [InlineKeyboardButton(text="🚗 Курьер выехал", callback_data=f"status:{order_id}:В пути")],

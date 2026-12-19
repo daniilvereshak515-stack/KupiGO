@@ -131,7 +131,9 @@ class Order(StatesGroup):
     budget = State()
     payment = State()
     comment = State()
-    
+class AdminOrder(StatesGroup):
+    store_address = State()
+    distance = State()
     
 def main_menu():
     return ReplyKeyboardMarkup(
@@ -345,7 +347,7 @@ if ADMIN_ID:
         if data.get("photo_id"):
             await bot.send_photo(ADMIN_ID, data["photo_id"], caption=f"Фото списка к заказу №{order_id}")
 @dp.callback_query(F.data.startswith("status:"))
-async def change_order_status(callback: CallbackQuery):
+async def change_order_status(callback: CallbackQuery, state: FSMContext):
     if callback.from_user.id != ADMIN_ID:
         await callback.answer("Нет доступа", show_alert=True)
         return
@@ -367,7 +369,7 @@ async def change_order_status(callback: CallbackQuery):
         "Принят": "🟢 Ваш заказ принят!",
         "Собирается": "🛒 Ваш заказ собирается!",
         "В пути": "🚗 Курьер уже выехал к вам!",
-        "Выполнен": "✅ Ваш заказ выполнен! Спасибо за заказ!"
+        "Выполнен": "✅ Ваш заказ выполнен! Спасибо!"
     }
 
     if row:
@@ -380,9 +382,74 @@ async def change_order_status(callback: CallbackQuery):
             print(f"Ошибка уведомления клиента: {e}")
 
     await callback.answer("Статус обновлён!")
-    await callback.message.answer(
-        f"Заказ №{order_id}: статус изменён на «{status}»"
+
+    if status == "Принят":
+        await state.update_data(order_id=int(order_id))
+        await state.set_state(AdminOrder.store_address)
+        await callback.message.answer(
+            f"Заказ №{order_id} принят.\n"
+            "📍 Введи адрес магазина, откуда будет собираться заказ:"
+        )
+    else:
+        await callback.message.answer(
+            f"Заказ №{order_id}: статус изменён на «{status}»"
+        )
+      @dp.message(AdminOrder.store_address)
+async def get_store_address(message: Message, state: FSMContext):
+    await state.update_data(store_address=message.text.strip())
+    await state.set_state(AdminOrder.distance)
+    await message.answer("📏 Введи расстояние до клиента в километрах:")
+
+
+@dp.message(AdminOrder.distance)
+async def get_order_distance(message: Message, state: FSMContext):
+    try:
+        distance = float(message.text.replace(",", "."))
+        if distance < 0:
+            raise ValueError
+    except ValueError:
+        await message.answer("Введи корректное расстояние, например 4 или 7.5.")
+        return
+
+    data = await state.get_data()
+    order_id = data["order_id"]
+    store_address = data["store_address"]
+
+    with sqlite3.connect(DB) as con:
+        row = con.execute(
+            "SELECT user_id, district FROM orders WHERE id = ?",
+            (order_id,)
+        ).fetchone()
+
+        if not row:
+            await state.clear()
+            await message.answer("Заказ не найден.")
+            return
+
+        delivery_price = calculate_delivery(row[1], distance)
+
+        con.execute(
+            """UPDATE orders
+            SET store_address = ?, distance_km = ?, delivery_price = ?
+            WHERE id = ?""",
+            (store_address, distance, delivery_price, order_id)
+        )
+
+    await bot.send_message(
+        row[0],
+        f"📦 Заказ №{order_id}\n"
+        f"📍 Магазин: {store_address}\n"
+        f"📏 Расстояние: {distance} км\n"
+        f"🚗 Новая стоимость доставки: {delivery_price} грн"
     )
+
+    await state.clear()
+    await message.answer(
+        f"✅ Данные сохранены!\n"
+        f"Заказ №{order_id}\n"
+        f"Расстояние: {distance} км\n"
+        f"Доставка: {delivery_price} грн"
+    )  
 @dp.message(F.text == "📞 Заказать по телефону")
 async def phone_order(message: Message):
     await message.answer("Позвони оператору и продиктуй список покупок. Номер телефона для связи добавим после настройки администратора.")
